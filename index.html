@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>미래 편지함</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #FFF8F0;
+      --card-bg: #FFFDF7;
+      --accent: #C97A3A;
+      --accent-light: #E8956A;
+      --text: #3D2B1F;
+      --text-light: #7A5C4A;
+      --text-muted: #B08878;
+      --border: #E8D5C0;
+      --locked-bg: #F0EDE8;
+      --locked-text: #A09080;
+      --success: #4A7A3A;
+      --error: #B04A3A;
+      --shadow-sm: 0 2px 8px rgba(100,60,20,0.08);
+      --shadow-md: 0 4px 16px rgba(100,60,20,0.12);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: linear-gradient(135deg, #A85E28 0%, #C97A3A 50%, #E8956A 100%);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 12px rgba(100,60,20,0.25);
+    }
+    header h1 {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 19px;
+      font-weight: 700;
+      color: white;
+      flex: 1;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .icon-btn {
+      background: rgba(255,255,255,0.22);
+      border: none;
+      color: white;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.35); }
+    .icon-btn.hidden { display: none !important; }
+    #back-btn { display: none; }
+    #back-btn.visible { display: flex; }
+
+    /* ── Views ── */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ══════════ HOME ══════════ */
+    #view-home { padding: 16px 14px 120px; }
+
+    .home-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 18px;
+      font-style: italic;
+    }
+
+    #empty-state { text-align: center; padding: 60px 20px; }
+    #empty-state .empty-icon { font-size: 64px; margin-bottom: 14px; display: block; }
+    #empty-state h2 {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 19px; color: var(--text); margin-bottom: 8px;
+    }
+    #empty-state p { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+
+    #letter-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .letter-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .letter-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .letter-card:active { transform: translateY(0); }
+    .letter-card.locked { background: var(--locked-bg); cursor: default; }
+    .letter-card.locked:hover { transform: none; box-shadow: var(--shadow-sm); }
+
+    .card-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .card-icon { font-size: 26px; flex-shrink: 0; line-height: 1.1; }
+    .card-title-area { flex: 1; min-width: 0; }
+    .card-title {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 16px; font-weight: 600; color: var(--text);
+      margin-bottom: 3px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .letter-card.locked .card-title { color: var(--locked-text); }
+    .card-created { font-size: 12px; color: var(--text-muted); }
+
+    .card-countdown {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 11px; border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 500;
+    }
+    .card-countdown.locked-count { background: rgba(160,144,128,0.12); color: var(--locked-text); }
+    .card-countdown.unlocked-count { background: rgba(74,122,58,0.1); color: var(--success); }
+    .countdown-num { font-family: 'Noto Serif KR', serif; font-size: 18px; font-weight: 700; }
+    .card-corner {
+      position: absolute; bottom: 0; right: 0; width: 36px; height: 36px;
+      background: linear-gradient(135deg, transparent 50%, rgba(201,122,58,0.07) 50%);
+    }
+
+    /* FAB */
+    #fab-container {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; padding: 0 16px 24px;
+      display: flex; justify-content: flex-end;
+      pointer-events: none; z-index: 50;
+    }
+    #fab-write {
+      pointer-events: all;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+      color: white; border: none;
+      padding: 13px 22px; border-radius: 50px;
+      font-size: 15px; font-weight: 500;
+      font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(201,122,58,0.45);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    #fab-write:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(201,122,58,0.55); }
+    #fab-write:active { transform: translateY(0); }
+
+    /* ══════════ WRITE ══════════ */
+    #view-write { padding: 20px 14px 40px; }
+
+    .form-section { margin-bottom: 20px; }
+    .form-label {
+      display: block; font-size: 13px; font-weight: 500;
+      color: var(--text-light); margin-bottom: 7px; letter-spacing: 0.2px;
+    }
+    .form-input {
+      width: 100%; border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); padding: 11px 13px;
+      font-size: 15px; font-family: 'Noto Sans KR', sans-serif;
+      color: var(--text); background: var(--card-bg);
+      transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    }
+    .form-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(201,122,58,0.12);
+    }
+    #content-input {
+      min-height: 220px; line-height: 2; padding: 11px 13px;
+      font-family: 'Noto Serif KR', serif; font-size: 15px; resize: vertical;
+      background-image: repeating-linear-gradient(
+        transparent, transparent 31px, #E8D5C0 31px, #E8D5C0 32px
+      );
+      background-attachment: local;
+    }
+    .date-presets { display: flex; gap: 7px; margin-bottom: 10px; }
+    .preset-btn {
+      flex: 1; padding: 8px 4px;
+      border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--card-bg); font-size: 13px;
+      font-family: 'Noto Sans KR', sans-serif; color: var(--text-light);
+      cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .preset-btn:hover, .preset-btn.selected {
+      background: var(--accent); color: white; border-color: var(--accent);
+    }
+    .date-custom-row { display: flex; align-items: center; gap: 8px; }
+    .date-custom-row span { font-size: 13px; color: var(--text-muted); flex-shrink: 0; }
+    .password-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .form-note { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
+    .form-error { font-size: 12px; color: var(--error); margin-top: 6px; display: none; }
+    .form-error.visible { display: block; }
+
+    #submit-btn {
+      width: 100%; padding: 15px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+      color: white; border: none; border-radius: var(--radius);
+      font-size: 16px; font-weight: 500;
+      font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(201,122,58,0.35);
+      transition: all 0.2s; margin-top: 6px;
+    }
+    #submit-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(201,122,58,0.45); }
+    #submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* ══════════ READ ══════════ */
+    #view-read { padding: 20px 14px 40px; }
+
+    .read-letter-title {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 21px; font-weight: 700; color: var(--text);
+      text-align: center; margin-bottom: 5px;
+    }
+    .read-letter-meta { font-size: 12px; color: var(--text-muted); text-align: center; margin-bottom: 20px; }
+
+    /* Date info banner */
+    .date-banner {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(201,122,58,0.08);
+      border: 1px solid rgba(201,122,58,0.2);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px; margin-bottom: 16px;
+      font-size: 13px; color: var(--accent);
+    }
+
+    /* Unlock form */
+    .unlock-hint { font-size: 14px; color: var(--text-muted); text-align: center; margin-bottom: 16px; }
+    .unlock-form-group { margin-bottom: 12px; }
+    #unlock-password {
+      width: 100%; padding: 14px; text-align: center;
+      font-size: 20px; letter-spacing: 6px;
+      border: 2px solid var(--border); border-radius: var(--radius);
+      background: var(--card-bg); font-family: monospace;
+      outline: none; transition: border-color 0.2s;
+    }
+    #unlock-password:focus { border-color: var(--accent); }
+    #unlock-password.error-shake { border-color: var(--error); animation: shake 0.4s; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-6px); }
+      40%      { transform: translateX(6px); }
+      60%      { transform: translateX(-4px); }
+      80%      { transform: translateX(4px); }
+    }
+    .attempts-msg { font-size: 13px; color: var(--error); text-align: center; margin-top: 8px; min-height: 20px; }
+    #unlock-btn {
+      width: 100%; padding: 14px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+      color: white; border: none; border-radius: var(--radius);
+      font-size: 15px; font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer; font-weight: 500;
+      box-shadow: 0 3px 12px rgba(201,122,58,0.3); transition: all 0.2s;
+    }
+    #unlock-btn:hover { transform: translateY(-1px); }
+    #unlock-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Lockout */
+    #read-lockout { text-align: center; padding: 36px 16px; }
+    .lockout-icon { font-size: 60px; display: block; margin-bottom: 14px; }
+    .lockout-msg { font-size: 16px; color: var(--error); font-weight: 500; margin-bottom: 8px; }
+    .lockout-sub { font-size: 13px; color: var(--text-muted); line-height: 1.7; }
+
+    /* Author badge */
+    .author-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(201,122,58,0.1);
+      border: 1px solid rgba(201,122,58,0.3);
+      color: var(--accent); font-size: 12px; font-weight: 500;
+      padding: 4px 12px; border-radius: 50px; margin-bottom: 12px;
+    }
+
+    /* Letter content */
+    #read-content { animation: fadeIn 0.5s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .letter-paper {
+      background: #FFFDF7; border-radius: var(--radius);
+      padding: 28px 24px 28px 28px;
+      box-shadow: var(--shadow-md); border: 1px solid var(--border);
+      position: relative;
+    }
+    .letter-paper::before {
+      content: ''; position: absolute; inset: 0;
+      background-image: repeating-linear-gradient(
+        transparent, transparent 31px,
+        rgba(232,213,192,0.45) 31px, rgba(232,213,192,0.45) 32px
+      );
+      border-radius: var(--radius); pointer-events: none;
+    }
+    .letter-paper::after {
+      content: ''; position: absolute; top: 0; left: 56px;
+      width: 1px; bottom: 0; background: rgba(201,122,58,0.18);
+    }
+    .letter-body {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 15px; line-height: 2; color: var(--text);
+      white-space: pre-wrap; word-break: keep-all;
+      position: relative; z-index: 1;
+    }
+    .letter-signature {
+      margin-top: 28px; text-align: right;
+      font-size: 13px; color: var(--text-muted); font-style: italic;
+      position: relative; z-index: 1;
+    }
+
+    /* Edit button */
+    .edit-btn-wrapper { text-align: center; margin-top: 18px; }
+    #edit-letter-btn {
+      background: none; border: 1.5px solid var(--accent);
+      color: var(--accent); padding: 8px 22px; border-radius: 50px;
+      font-size: 14px; font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer; transition: all 0.2s;
+    }
+    #edit-letter-btn:hover { background: var(--accent); color: white; }
+
+    /* Edit form */
+    #view-read .edit-textarea {
+      min-height: 200px; line-height: 2; padding: 11px 13px;
+      font-family: 'Noto Serif KR', serif; font-size: 15px; resize: vertical;
+      background-image: repeating-linear-gradient(
+        transparent, transparent 31px, #E8D5C0 31px, #E8D5C0 32px
+      );
+      background-attachment: local;
+    }
+    .edit-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-outline-cancel {
+      flex: 1; padding: 13px;
+      border: 1.5px solid var(--border); border-radius: var(--radius);
+      background: var(--card-bg); color: var(--text-light);
+      font-size: 14px; font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-save-edit {
+      flex: 2; padding: 13px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+      border: none; border-radius: var(--radius);
+      color: white; font-size: 15px; font-weight: 500;
+      font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 3px 12px rgba(201,122,58,0.3);
+    }
+    .btn-save-edit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* ══════════ AUTHOR PASSWORD MODAL ══════════ */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 400; display: flex;
+      align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal {
+      background: var(--card-bg); border-radius: var(--radius);
+      padding: 24px; width: 100%; max-width: 380px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+    }
+    .modal-title {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 18px; color: var(--text); margin-bottom: 6px;
+    }
+    .modal-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+    .modal .form-section { margin-bottom: 14px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .modal-actions button {
+      flex: 1; padding: 12px; border-radius: var(--radius-sm);
+      font-size: 14px; font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-modal-cancel { background: var(--bg); color: var(--text-light); border: 1.5px solid var(--border); }
+    .btn-modal-save {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+      color: white; border: none;
+      box-shadow: 0 2px 8px rgba(201,122,58,0.3);
+    }
+    .btn-modal-save:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-danger-text {
+      display: block; width: 100%; margin-top: 14px;
+      background: none; border: none;
+      color: var(--error); font-size: 13px;
+      font-family: 'Noto Sans KR', sans-serif;
+      cursor: pointer; text-decoration: underline; text-align: center;
+    }
+
+    /* ── Shared ── */
+    .hidden { display: none !important; }
+
+    #toast {
+      position: fixed; bottom: 86px; left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(61,43,31,0.88); color: white;
+      padding: 10px 20px; border-radius: 50px; font-size: 14px;
+      opacity: 0; transition: all 0.28s; z-index: 999;
+      white-space: nowrap; pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <button id="back-btn" class="icon-btn" title="뒤로가기">&#8592;</button>
+    <h1 id="header-title">&#x1F48C; 미래 편지함</h1>
+    <button id="settings-btn" class="icon-btn" title="작성자 설정">&#x2699;&#xFE0F;</button>
+  </header>
+
+  <!-- ═══ HOME VIEW ═══ -->
+  <div id="view-home" class="view active">
+    <p class="home-subtitle">미래의 딸에게 남기는 소중한 기억들</p>
+    <div id="letter-list"></div>
+    <div id="empty-state" class="hidden">
+      <span class="empty-icon">&#x2709;&#xFE0F;</span>
+      <h2>아직 쓴 편지가 없어요</h2>
+      <p>딸에게 전하고 싶은 마음을<br>첫 편지에 담아보세요.</p>
+    </div>
+    <div id="fab-container">
+      <button id="fab-write">&#x270F;&#xFE0F; 편지 쓰기</button>
+    </div>
+  </div>
+
+  <!-- ═══ WRITE VIEW ═══ -->
+  <div id="view-write" class="view">
+    <div class="form-section">
+      <label class="form-label" for="title-input">편지 제목</label>
+      <input id="title-input" class="form-input" type="text"
+             placeholder="예: 네가 스무살이 되었을 때" maxlength="50">
+    </div>
+    <div class="form-section">
+      <label class="form-label" for="content-input">편지 내용</label>
+      <textarea id="content-input" class="form-input"
+                placeholder="딸에게 전하고 싶은 말을 써보세요..."></textarea>
+    </div>
+    <div class="form-section">
+      <label class="form-label">공개 날짜</label>
+      <div class="date-presets">
+        <button class="preset-btn" data-years="1">1년 후</button>
+        <button class="preset-btn" data-years="3">3년 후</button>
+        <button class="preset-btn" data-years="5">5년 후</button>
+        <button class="preset-btn" data-years="10">10년 후</button>
+      </div>
+      <div class="date-custom-row">
+        <span>직접 입력:</span>
+        <input id="unlock-date" class="form-input" type="date" style="flex:1">
+      </div>
+      <div id="date-error" class="form-error">공개 날짜는 오늘보다 이후여야 해요.</div>
+    </div>
+    <div class="form-section">
+      <label class="form-label">딸에게 줄 암호</label>
+      <div class="password-row">
+        <input id="pw-input" class="form-input" type="password" placeholder="암호 설정">
+        <input id="pw-confirm" class="form-input" type="password" placeholder="암호 확인">
+      </div>
+      <div id="pw-empty-error" class="form-error">암호를 입력해 주세요.</div>
+      <div id="pw-error" class="form-error">암호가 일치하지 않아요.</div>
+    </div>
+    <button id="submit-btn">&#x1F4EE; 편지 봉투 봉하기</button>
+  </div>
+
+  <!-- ═══ READ VIEW ═══ -->
+  <div id="view-read" class="view">
+    <h2 id="read-title" class="read-letter-title"></h2>
+    <p id="read-meta" class="read-letter-meta"></p>
+
+    <!-- Password unlock form (always shown unless locked-out) -->
+    <div id="read-unlock" class="hidden">
+      <div id="read-date-banner" class="date-banner hidden">
+        <span>&#x1F512;</span>
+        <span id="read-date-banner-text"></span>
+      </div>
+      <p class="unlock-hint">&#x1F511; 암호를 입력하세요</p>
+      <div class="unlock-form-group">
+        <input id="unlock-password" type="password" placeholder="&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;"
+               autocomplete="off">
+        <p id="attempts-msg" class="attempts-msg"></p>
+      </div>
+      <button id="unlock-btn">열기</button>
+    </div>
+
+    <!-- Locked out by failed attempts -->
+    <div id="read-lockout" class="hidden">
+      <span class="lockout-icon">&#x1F6AB;</span>
+      <p class="lockout-msg">암호 시도 횟수를 초과했어요</p>
+      <p class="lockout-sub">5회 이상 틀려서 딸의 암호로는<br>더 이상 열 수 없게 잠겼어요.</p>
+    </div>
+
+    <!-- Letter content (read or author mode) -->
+    <div id="read-content" class="hidden">
+      <div id="author-badge" class="author-badge hidden">
+        &#x270E; 작성자 모드
+      </div>
+      <div class="letter-paper">
+        <div id="letter-body-text" class="letter-body"></div>
+        <div id="letter-sig" class="letter-signature"></div>
+      </div>
+      <div id="edit-btn-wrapper" class="edit-btn-wrapper hidden">
+        <button id="edit-letter-btn">&#x270F; 편집하기</button>
+      </div>
+    </div>
+
+    <!-- Edit form (author mode only) -->
+    <div id="read-edit" class="hidden">
+      <div class="form-section">
+        <label class="form-label">편지 제목</label>
+        <input id="edit-title" class="form-input" type="text" maxlength="50">
+      </div>
+      <div class="form-section">
+        <label class="form-label">편지 내용</label>
+        <textarea id="edit-content" class="form-input edit-textarea"></textarea>
+      </div>
+      <div class="form-section">
+        <label class="form-label">공개 날짜</label>
+        <input id="edit-unlock-date" class="form-input" type="date">
+        <p class="form-note">* 작성자는 날짜 제한 없이 설정할 수 있어요.</p>
+      </div>
+      <div class="form-section">
+        <label class="form-label">딸의 암호 변경 (선택)</label>
+        <div class="password-row">
+          <input id="edit-pw" class="form-input" type="password" placeholder="새 암호 (변경 시 입력)">
+          <input id="edit-pw-confirm" class="form-input" type="password" placeholder="새 암호 확인">
+        </div>
+        <div id="edit-pw-error" class="form-error">암호가 일치하지 않아요.</div>
+        <p class="form-note">* 빈칸으로 두면 기존 암호가 유지돼요.</p>
+      </div>
+      <div class="edit-actions">
+        <button class="btn-outline-cancel" id="edit-cancel-btn">취소</button>
+        <button class="btn-save-edit" id="edit-save-btn">&#x1F4BE; 저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ AUTHOR PASSWORD MODAL ═══ -->
+  <div id="author-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <p class="modal-title">&#x1F510; 작성자 비번 설정</p>
+      <p class="modal-subtitle" id="modal-subtitle"></p>
+      <div id="modal-current-section" class="form-section hidden">
+        <label class="form-label">현재 비번</label>
+        <input id="author-current-pw" class="form-input" type="password" placeholder="현재 비번 확인">
+      </div>
+      <div class="form-section">
+        <label class="form-label">새 비번</label>
+        <input id="author-new-pw" class="form-input" type="password" placeholder="새 비번 입력">
+      </div>
+      <div class="form-section">
+        <label class="form-label">새 비번 확인</label>
+        <input id="author-confirm-pw" class="form-input" type="password" placeholder="새 비번 확인">
+      </div>
+      <div id="modal-error" class="form-error"></div>
+      <div class="modal-actions">
+        <button class="btn-modal-cancel" id="modal-cancel-btn">취소</button>
+        <button class="btn-modal-save" id="modal-save-btn">저장</button>
+      </div>
+      <button id="modal-remove-btn" class="btn-danger-text hidden">
+        작성자 비번 삭제 (작성자 기능 끄기)
+      </button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    // ══════════════════════════════════════════
+    //  UTILITIES
+    // ══════════════════════════════════════════
+
+    async function sha256(message) {
+      const buf = new TextEncoder().encode(message);
+      const hash = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hash))
+        .map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function generateId() {
+      if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    function todayStr() { return new Date().toISOString().split('T')[0]; }
+
+    function addYearsToToday(years) {
+      const d = new Date();
+      d.setFullYear(d.getFullYear() + years);
+      return d.toISOString().split('T')[0];
+    }
+
+    function tomorrowStr() {
+      const d = new Date(); d.setDate(d.getDate() + 1);
+      return d.toISOString().split('T')[0];
+    }
+
+    function formatDateKo(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+    }
+
+    function getDaysRemaining(unlockAt) {
+      const now = new Date(); now.setHours(0,0,0,0);
+      const unlock = new Date(unlockAt + 'T00:00:00'); unlock.setHours(0,0,0,0);
+      return Math.ceil((unlock - now) / 86400000);
+    }
+
+    function isUnlocked(letter) { return getDaysRemaining(letter.unlockAt) <= 0; }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // ══════════════════════════════════════════
+    //  STORAGE — Letters
+    // ══════════════════════════════════════════
+
+    const LETTERS_KEY = 'future_letters_v1';
+    const AUTHOR_KEY  = 'future_letters_author_v1';
+
+    function loadLetters() {
+      try { return JSON.parse(localStorage.getItem(LETTERS_KEY)) || []; }
+      catch { return []; }
+    }
+    function saveLetters(letters) { localStorage.setItem(LETTERS_KEY, JSON.stringify(letters)); }
+    function getLetter(id) { return loadLetters().find(l => l.id === id) || null; }
+    function updateLetter(updated) {
+      const letters = loadLetters();
+      const idx = letters.findIndex(l => l.id === updated.id);
+      if (idx >= 0) { letters[idx] = updated; saveLetters(letters); }
+    }
+
+    // ══════════════════════════════════════════
+    //  STORAGE — Author password
+    // ══════════════════════════════════════════
+
+    function getAuthorHash() { return localStorage.getItem(AUTHOR_KEY) || null; }
+    function setAuthorHash(hash) { localStorage.setItem(AUTHOR_KEY, hash); }
+    function removeAuthorHash() { localStorage.removeItem(AUTHOR_KEY); }
+    function hasAuthorPassword() { return !!getAuthorHash(); }
+
+    // ══════════════════════════════════════════
+    //  ROUTING
+    // ══════════════════════════════════════════
+
+    let currentLetterId = null;
+
+    function showView(name, letterId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+
+      const backBtn     = document.getElementById('back-btn');
+      const settingsBtn = document.getElementById('settings-btn');
+      const headerTitle = document.getElementById('header-title');
+
+      if (name === 'home') {
+        backBtn.classList.remove('visible');
+        settingsBtn.classList.remove('hidden');
+        headerTitle.innerHTML = '&#x1F48C; 미래 편지함';
+        renderHome();
+      } else if (name === 'write') {
+        backBtn.classList.add('visible');
+        settingsBtn.classList.add('hidden');
+        headerTitle.textContent = '편지 쓰기';
+        initWriteForm();
+      } else if (name === 'read') {
+        backBtn.classList.add('visible');
+        settingsBtn.classList.add('hidden');
+        headerTitle.textContent = '편지 열람';
+        currentLetterId = letterId;
+        renderRead(letterId);
+      }
+
+      window.scrollTo(0, 0);
+    }
+
+    // ══════════════════════════════════════════
+    //  HOME
+    // ══════════════════════════════════════════
+
+    function renderHome() {
+      const letters = loadLetters();
+      const list  = document.getElementById('letter-list');
+      const empty = document.getElementById('empty-state');
+
+      if (letters.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      const sorted = [...letters].sort((a, b) => {
+        const au = isUnlocked(a), bu = isUnlocked(b);
+        if (au !== bu) return au ? 1 : -1;
+        return new Date(a.unlockAt) - new Date(b.unlockAt);
+      });
+
+      list.innerHTML = sorted.map(letter => {
+        const unlocked = isUnlocked(letter);
+        const days     = getDaysRemaining(letter.unlockAt);
+
+        const countdownHtml = unlocked
+          ? `<div class="card-countdown unlocked-count">
+               <span>&#x1F513;</span><span>지금 읽을 수 있어요</span>
+             </div>`
+          : `<div class="card-countdown locked-count">
+               <span class="countdown-num">D-${days}</span>
+               <span>${formatDateKo(letter.unlockAt)}에 열려요</span>
+             </div>`;
+
+        return `
+          <div class="letter-card ${unlocked ? '' : 'locked'}"
+               data-id="${escapeHtml(letter.id)}"
+               role="button" tabindex="0"
+               aria-label="${escapeHtml(letter.title)}">
+            <div class="card-header">
+              <span class="card-icon">${unlocked ? '&#x1F4EC;' : '&#x1F4EA;'}</span>
+              <div class="card-title-area">
+                <div class="card-title">${escapeHtml(letter.title)}</div>
+                <div class="card-created">작성일 ${formatDateKo(letter.createdAt)}</div>
+              </div>
+            </div>
+            ${countdownHtml}
+            <div class="card-corner"></div>
+          </div>`;
+      }).join('');
+
+      list.querySelectorAll('.letter-card').forEach(card => {
+        const handler = () => {
+          const letter = getLetter(card.dataset.id);
+          if (!letter) return;
+          // Both locked and unlocked cards open the read view.
+          // Author can bypass the date check via password.
+          showView('read', letter.id);
+        };
+        card.addEventListener('click', handler);
+        card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') handler(); });
+      });
+    }
+
+    // ══════════════════════════════════════════
+    //  WRITE
+    // ══════════════════════════════════════════
+
+    function initWriteForm() {
+      document.getElementById('title-input').value = '';
+      document.getElementById('content-input').value = '';
+      document.getElementById('pw-input').value = '';
+      document.getElementById('pw-confirm').value = '';
+      document.querySelectorAll('.form-error').forEach(e => e.classList.remove('visible'));
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+
+      const dateInput = document.getElementById('unlock-date');
+      dateInput.min   = tomorrowStr();
+      dateInput.value = addYearsToToday(10);
+
+      document.querySelector('[data-years="10"]').classList.add('selected');
+
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = false;
+      btn.innerHTML = '&#x1F4EE; 편지 봉투 봉하기';
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('unlock-date').value = addYearsToToday(parseInt(btn.dataset.years));
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+
+    document.getElementById('unlock-date').addEventListener('input', () => {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+    });
+
+    document.getElementById('submit-btn').addEventListener('click', async () => {
+      const title    = document.getElementById('title-input').value.trim();
+      const content  = document.getElementById('content-input').value.trim();
+      const unlockAt = document.getElementById('unlock-date').value;
+      const pw       = document.getElementById('pw-input').value;
+      const pwConf   = document.getElementById('pw-confirm').value;
+
+      let valid = true;
+
+      if (!title || !content) { showToast('제목과 내용을 모두 입력해 주세요.'); return; }
+
+      if (!unlockAt || unlockAt <= todayStr()) {
+        document.getElementById('date-error').classList.add('visible'); valid = false;
+      } else { document.getElementById('date-error').classList.remove('visible'); }
+
+      if (!pw) {
+        document.getElementById('pw-empty-error').classList.add('visible');
+        document.getElementById('pw-error').classList.remove('visible'); valid = false;
+      } else if (pw !== pwConf) {
+        document.getElementById('pw-error').classList.add('visible');
+        document.getElementById('pw-empty-error').classList.remove('visible'); valid = false;
+      } else {
+        document.getElementById('pw-error').classList.remove('visible');
+        document.getElementById('pw-empty-error').classList.remove('visible');
+      }
+
+      if (!valid) return;
+
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true; btn.textContent = '봉투 봉하는 중...';
+
+      try {
+        const passwordHash = await sha256(pw);
+        const letter = {
+          id: generateId(), title, content,
+          createdAt: todayStr(), unlockAt, passwordHash,
+          failedAttempts: 0, lockedOut: false
+        };
+        const letters = loadLetters();
+        letters.push(letter);
+        saveLetters(letters);
+        showToast('&#x1F4EE; 편지가 봉투에 담겼어요!');
+        showView('home');
+      } catch {
+        showToast('오류가 발생했어요. 다시 시도해 주세요.');
+        btn.disabled = false;
+        btn.innerHTML = '&#x1F4EE; 편지 봉투 봉하기';
+      }
+    });
+
+    // ══════════════════════════════════════════
+    //  READ — render
+    // ══════════════════════════════════════════
+
+    function renderRead(letterId) {
+      const letter = getLetter(letterId);
+      if (!letter) { showView('home'); return; }
+
+      document.getElementById('read-title').textContent = letter.title;
+      document.getElementById('read-meta').textContent =
+        `작성일 ${formatDateKo(letter.createdAt)} · 공개일 ${formatDateKo(letter.unlockAt)}`;
+
+      ['read-unlock','read-lockout','read-content','read-edit']
+        .forEach(id => document.getElementById(id).classList.add('hidden'));
+
+      // Locked out by failed daughter attempts → still show unlock for author
+      if (letter.lockedOut) {
+        // Author can still open even if locked out
+        _showUnlockForm(letter, true /* showLockoutNote */);
+        return;
+      }
+
+      _showUnlockForm(letter, false);
+    }
+
+    function _showUnlockForm(letter, showLockoutNote) {
+      const days = getDaysRemaining(letter.unlockAt);
+
+      // Date banner (info only — author can still try anytime)
+      const banner     = document.getElementById('read-date-banner');
+      const bannerText = document.getElementById('read-date-banner-text');
+      if (days > 0) {
+        bannerText.textContent = `딸에게는 ${days}일 후에 공개돼요 (D-${days})`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Attempts message
+      let attemptsText = '';
+      if (showLockoutNote) {
+        attemptsText = '딸의 암호가 잠겼어요. 작성자 비번으로만 열 수 있어요.';
+      } else if (letter.failedAttempts > 0) {
+        attemptsText = `이전에 ${letter.failedAttempts}회 틀린 적 있어요. (최대 5회)`;
+      }
+      document.getElementById('attempts-msg').textContent = attemptsText;
+
+      const pwInput = document.getElementById('unlock-password');
+      pwInput.value = '';
+      pwInput.classList.remove('error-shake');
+      document.getElementById('unlock-btn').disabled = false;
+      document.getElementById('unlock-btn').textContent = '열기';
+      document.getElementById('read-unlock').classList.remove('hidden');
+    }
+
+    // ══════════════════════════════════════════
+    //  READ — unlock logic
+    // ══════════════════════════════════════════
+
+    document.getElementById('unlock-btn').addEventListener('click', handleUnlock);
+    document.getElementById('unlock-password').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleUnlock();
+    });
+
+    async function handleUnlock() {
+      const letter = getLetter(currentLetterId);
+      if (!letter) return;
+
+      const pw = document.getElementById('unlock-password').value;
+      if (!pw) { showToast('암호를 입력해 주세요.'); return; }
+
+      const btn = document.getElementById('unlock-btn');
+      btn.disabled = true; btn.textContent = '확인 중...';
+
+      try {
+        const hash       = await sha256(pw);
+        const authorHash = getAuthorHash();
+
+        // ① Check author (master) password — bypasses date and lockout
+        if (authorHash && hash === authorHash) {
+          showLetterContent(letter, true /* isAuthor */);
+          return;
+        }
+
+        // ② Date not yet reached → daughter can't open; hint about date
+        if (!isUnlocked(letter)) {
+          _shakeInput();
+          document.getElementById('attempts-msg').textContent =
+            '공개일이 지나야 딸의 암호로 열 수 있어요.';
+          btn.disabled = false; btn.textContent = '열기';
+          return;
+        }
+
+        // ③ Locked out → daughter can't open
+        if (letter.lockedOut) {
+          _shakeInput();
+          document.getElementById('attempts-msg').textContent =
+            '딸의 암호가 잠겼어요. 작성자 비번으로만 열 수 있어요.';
+          btn.disabled = false; btn.textContent = '열기';
+          return;
+        }
+
+        // ④ Check daughter's letter password
+        if (hash === letter.passwordHash) {
+          showLetterContent(letter, false /* isAuthor */);
+          if (letter.failedAttempts > 0) { letter.failedAttempts = 0; updateLetter(letter); }
+          return;
+        }
+
+        // ⑤ Wrong password
+        letter.failedAttempts = (letter.failedAttempts || 0) + 1;
+        _shakeInput();
+
+        if (letter.failedAttempts >= 5) {
+          letter.lockedOut = true; updateLetter(letter);
+          document.getElementById('attempts-msg').textContent =
+            '딸의 암호가 잠겼어요. 작성자 비번으로만 열 수 있어요.';
+        } else {
+          updateLetter(letter);
+          const remaining = 5 - letter.failedAttempts;
+          document.getElementById('attempts-msg').textContent =
+            `암호가 틀렸어요. 앞으로 ${remaining}번 더 틀리면 잠겨요.`;
+        }
+        btn.disabled = false; btn.textContent = '열기';
+
+      } catch {
+        showToast('오류가 발생했어요. 다시 시도해 주세요.');
+        btn.disabled = false; btn.textContent = '열기';
+      }
+    }
+
+    function _shakeInput() {
+      const el = document.getElementById('unlock-password');
+      el.value = '';
+      el.classList.remove('error-shake');
+      void el.offsetWidth; // reflow
+      el.classList.add('error-shake');
+    }
+
+    function showLetterContent(letter, isAuthor) {
+      document.getElementById('read-unlock').classList.add('hidden');
+      document.getElementById('read-edit').classList.add('hidden');
+
+      document.getElementById('letter-body-text').textContent = letter.content;
+      document.getElementById('letter-sig').textContent =
+        `— 아빠가 ${formatDateKo(letter.createdAt)}에 씀`;
+
+      const badge      = document.getElementById('author-badge');
+      const editWrapper = document.getElementById('edit-btn-wrapper');
+
+      if (isAuthor) {
+        badge.classList.remove('hidden');
+        editWrapper.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        editWrapper.classList.add('hidden');
+      }
+
+      document.getElementById('read-content').classList.remove('hidden');
+    }
+
+    // ══════════════════════════════════════════
+    //  READ — edit mode (author only)
+    // ══════════════════════════════════════════
+
+    document.getElementById('edit-letter-btn').addEventListener('click', () => {
+      const letter = getLetter(currentLetterId);
+      if (!letter) return;
+
+      document.getElementById('edit-title').value       = letter.title;
+      document.getElementById('edit-content').value     = letter.content;
+      document.getElementById('edit-unlock-date').value = letter.unlockAt;
+      document.getElementById('edit-pw').value          = '';
+      document.getElementById('edit-pw-confirm').value  = '';
+      document.getElementById('edit-pw-error').classList.remove('visible');
+
+      document.getElementById('read-content').classList.add('hidden');
+      document.getElementById('read-edit').classList.remove('hidden');
+      window.scrollTo(0, 0);
+    });
+
+    document.getElementById('edit-cancel-btn').addEventListener('click', () => {
+      const letter = getLetter(currentLetterId);
+      document.getElementById('read-edit').classList.add('hidden');
+      showLetterContent(letter, true); // back to author content view
+    });
+
+    document.getElementById('edit-save-btn').addEventListener('click', async () => {
+      const title    = document.getElementById('edit-title').value.trim();
+      const content  = document.getElementById('edit-content').value.trim();
+      const unlockAt = document.getElementById('edit-unlock-date').value;
+      const pw       = document.getElementById('edit-pw').value;
+      const pwConf   = document.getElementById('edit-pw-confirm').value;
+
+      if (!title || !content) { showToast('제목과 내용을 입력해 주세요.'); return; }
+      if (!unlockAt) { showToast('날짜를 선택해 주세요.'); return; }
+
+      // Password validation (only if one field is filled)
+      if (pw || pwConf) {
+        if (pw !== pwConf) {
+          document.getElementById('edit-pw-error').classList.add('visible'); return;
+        }
+      }
+      document.getElementById('edit-pw-error').classList.remove('visible');
+
+      const btn = document.getElementById('edit-save-btn');
+      btn.disabled = true; btn.textContent = '저장 중...';
+
+      try {
+        const letter = getLetter(currentLetterId);
+        if (!letter) return;
+
+        letter.title    = title;
+        letter.content  = content;
+        letter.unlockAt = unlockAt;
+
+        if (pw) {
+          letter.passwordHash    = await sha256(pw);
+          letter.failedAttempts  = 0;
+          letter.lockedOut       = false;
+        }
+
+        updateLetter(letter);
+        showToast('&#x1F4BE; 편지가 수정됐어요!');
+
+        document.getElementById('read-title').textContent = letter.title;
+        document.getElementById('read-meta').textContent =
+          `작성일 ${formatDateKo(letter.createdAt)} · 공개일 ${formatDateKo(letter.unlockAt)}`;
+
+        document.getElementById('read-edit').classList.add('hidden');
+        showLetterContent(letter, true);
+      } catch {
+        showToast('저장 중 오류가 발생했어요.');
+        btn.disabled = false; btn.innerHTML = '&#x1F4BE; 저장하기';
+      }
+    });
+
+    // ══════════════════════════════════════════
+    //  AUTHOR PASSWORD MODAL
+    // ══════════════════════════════════════════
+
+    function openAuthorModal() {
+      const hasAuth = hasAuthorPassword();
+
+      document.getElementById('modal-subtitle').textContent = hasAuth
+        ? '비번을 변경하려면 현재 비번을 먼저 확인해 주세요.'
+        : '작성자 비번을 설정하면 날짜와 상관없이 모든 편지를 열고 편집할 수 있어요.';
+
+      const currentSection = document.getElementById('modal-current-section');
+      const removeBtn      = document.getElementById('modal-remove-btn');
+
+      if (hasAuth) {
+        currentSection.classList.remove('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        currentSection.classList.add('hidden');
+        removeBtn.classList.add('hidden');
+      }
+
+      document.getElementById('author-current-pw').value = '';
+      document.getElementById('author-new-pw').value     = '';
+      document.getElementById('author-confirm-pw').value = '';
+      document.getElementById('modal-error').classList.remove('visible');
+      document.getElementById('modal-error').textContent = '';
+
+      document.getElementById('modal-save-btn').disabled = false;
+      document.getElementById('modal-save-btn').textContent = '저장';
+
+      document.getElementById('author-modal').classList.remove('hidden');
+    }
+
+    function closeAuthorModal() {
+      document.getElementById('author-modal').classList.add('hidden');
+    }
+
+    document.getElementById('settings-btn').addEventListener('click', openAuthorModal);
+    document.getElementById('modal-cancel-btn').addEventListener('click', closeAuthorModal);
+
+    // Close modal when clicking overlay background
+    document.getElementById('author-modal').addEventListener('click', e => {
+      if (e.target === document.getElementById('author-modal')) closeAuthorModal();
+    });
+
+    document.getElementById('modal-save-btn').addEventListener('click', async () => {
+      const hasAuth  = hasAuthorPassword();
+      const currentPw = document.getElementById('author-current-pw').value;
+      const newPw     = document.getElementById('author-new-pw').value;
+      const confirmPw = document.getElementById('author-confirm-pw').value;
+      const errorEl   = document.getElementById('modal-error');
+
+      errorEl.classList.remove('visible'); errorEl.textContent = '';
+
+      if (!newPw) {
+        errorEl.textContent = '새 비번을 입력해 주세요.';
+        errorEl.classList.add('visible'); return;
+      }
+      if (newPw !== confirmPw) {
+        errorEl.textContent = '새 비번이 일치하지 않아요.';
+        errorEl.classList.add('visible'); return;
+      }
+
+      const btn = document.getElementById('modal-save-btn');
+      btn.disabled = true; btn.textContent = '확인 중...';
+
+      try {
+        if (hasAuth) {
+          // Verify current password first
+          if (!currentPw) {
+            errorEl.textContent = '현재 비번을 입력해 주세요.';
+            errorEl.classList.add('visible');
+            btn.disabled = false; btn.textContent = '저장'; return;
+          }
+          const currentHash = await sha256(currentPw);
+          if (currentHash !== getAuthorHash()) {
+            errorEl.textContent = '현재 비번이 틀렸어요.';
+            errorEl.classList.add('visible');
+            btn.disabled = false; btn.textContent = '저장'; return;
+          }
+        }
+
+        const newHash = await sha256(newPw);
+        setAuthorHash(newHash);
+        closeAuthorModal();
+        showToast(hasAuth ? '&#x1F510; 작성자 비번이 변경됐어요!' : '&#x1F510; 작성자 비번이 설정됐어요!');
+      } catch {
+        showToast('오류가 발생했어요.');
+        btn.disabled = false; btn.textContent = '저장';
+      }
+    });
+
+    document.getElementById('modal-remove-btn').addEventListener('click', async () => {
+      const currentPw = document.getElementById('author-current-pw').value;
+      const errorEl   = document.getElementById('modal-error');
+
+      if (!currentPw) {
+        errorEl.textContent = '삭제하려면 현재 비번을 먼저 입력해 주세요.';
+        errorEl.classList.add('visible'); return;
+      }
+
+      const currentHash = await sha256(currentPw);
+      if (currentHash !== getAuthorHash()) {
+        errorEl.textContent = '현재 비번이 틀렸어요.';
+        errorEl.classList.add('visible'); return;
+      }
+
+      removeAuthorHash();
+      closeAuthorModal();
+      showToast('작성자 비번이 삭제됐어요.');
+    });
+
+    // ══════════════════════════════════════════
+    //  NAVIGATION
+    // ══════════════════════════════════════════
+
+    document.getElementById('back-btn').addEventListener('click', () => showView('home'));
+    document.getElementById('fab-write').addEventListener('click', () => showView('write'));
+
+    // ══════════════════════════════════════════
+    //  INIT
+    // ══════════════════════════════════════════
+
+    showView('home');
+  </script>
+</body>
+</html>
